@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Executive Dashboard - Analisis Kontaminasi Halal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chart.js Boxplot Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/@sgratzl/chartjs-chart-boxplot@4.3.1/build/index.umd.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Corporate Theme Styles */
+        body { 
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+            color: #0f172a; /* slate-900 */
+        }
+
+        .corp-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0; /* slate-200 */
+            border-radius: 4px;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        }
+
+        .section-header {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #1e293b; /* slate-800 */
+            border-bottom: 2px solid #cbd5e1; /* slate-300 */
+            padding-bottom: 0.5rem;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .heatmap-cell {
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 600; font-size: 1.125rem;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .matrix-cell {
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 500; font-size: 0.75rem;
+            border: 1px solid #ffffff;
+        }
+        
+        .empty-matrix-cell {
+            background-color: #f1f5f9; /* slate-100 */
+            border: 1px solid #ffffff;
+        }
+
+        /* Audit Finding Banner */
+        .audit-finding {
+            background-color: #fef2f2; /* red-50 */
+            border-left: 4px solid #dc2626; /* red-600 */
+            border-top: 1px solid #fca5a5;
+            border-right: 1px solid #fca5a5;
+            border-bottom: 1px solid #fca5a5;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="pb-12">
+
+    <!-- Executive Header -->
+    <header class="bg-white border-b border-slate-300 shadow-sm mb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            
+            <!-- Branding / Logos Row (Added Section) -->
+            <div class="flex justify-between items-center mb-6 pb-6 border-b border-slate-100">
+                <div class="flex items-center gap-4">
+                    <!-- Placeholder Logo Universitas -->
+                    <div class="h-16 w-16 bg-slate-50 border-2 border-slate-300 rounded flex items-center justify-center text-center p-1 relative group hover:bg-slate-100 transition-colors overflow-hidden">
+                        <!-- <span class="text-[10px] font-bold text-slate-400 leading-tight group-hover:text-slate-600">LOGO<br>UNIV</span> -->
+                        <!-- Cara pakainya: Hapus tag span di atas, lalu hilangkan komentar pada tag img di bawah ini dan isi src-nya -->
+                        <img src="logo-uin.png" alt="Logo Univ" class="absolute inset-0 w-full h-full object-contain p-1">
+                    </div>
+                    
+                    <!-- Placeholder Logo Prodi -->
+                    <div class="h-16 w-16 bg-slate-50 border-2 border-slate-300 rounded flex items-center justify-center text-center p-1 relative group hover:bg-slate-100 transition-colors overflow-hidden">
+                        <!-- <span class="text-[10px] font-bold text-slate-400 leading-tight group-hover:text-slate-600">LOGO<br>PRODI</span> -->
+                        <!-- Cara pakainya: Hapus tag span di atas, lalu hilangkan komentar pada tag img di bawah ini dan isi src-nya -->
+                        <img src="logo-sdt.png" alt="Logo Prodi" class="absolute inset-0 w-full h-full object-contain p-1">
+                    </div>
+                    
+                    <div class="hidden sm:block border-l-2 border-slate-200 h-10 mx-2"></div>
+                    <div class="hidden sm:block">
+                        <p class="text-sm font-bold text-slate-800 uppercase tracking-wide">UIN RADEN MAS SAID SURAKARTA</p>
+                        <p class="text-xs font-medium text-slate-500">Sains dan Teknologi / Sains Data</p>
+                    </div>
+                </div>
+                <div class="text-right hidden md:block">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-700 text-xs font-semibold rounded border border-blue-200">
+                        <i data-lucide="users" class="w-3.5 h-3.5"></i> Disusun Oleh: Kelompok 1
+                    </span>
+                </div>
+            </div>
+
+            <!-- Report Title Row -->
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="p-3 bg-slate-100 rounded border border-slate-200 text-slate-700">
+                        <i data-lucide="bar-chart-3" class="w-7 h-7"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Laporan Analisis Risiko Kontaminasi Halal</h1>
+                        <p class="text-sm text-slate-500 mt-1 font-medium">PT. Frozen Halal Food | <span class="text-slate-700">Divisi Quality Assurance</span></p>
+                    </div>
+                </div>
+                <div class="text-right flex flex-col items-start md:items-end gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 text-slate-700 text-xs font-semibold rounded border border-slate-300">
+                        <i data-lucide="calendar" class="w-3.5 h-3.5"></i> Audit Period: Q2-2026
+                    </span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        
+        <!-- Top Metrics / Summary -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+            <div class="corp-card p-4 border-l-4 border-l-blue-600">
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Total Sampel Lot</p>
+                <div class="text-2xl font-bold text-slate-900">25 <span class="text-sm font-normal text-slate-500">Unit</span></div>
+            </div>
+            <div class="corp-card p-4 border-l-4 border-l-slate-400">
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Batas Aman Kontaminasi</p>
+                <div class="text-2xl font-bold text-slate-900">< 0.5 <span class="text-sm font-normal text-slate-500">PPM</span></div>
+            </div>
+            <div class="corp-card p-4 border-l-4 border-l-orange-500">
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Rata-rata Observasi</p>
+                <div class="text-2xl font-bold text-slate-900">0.34 <span class="text-sm font-normal text-slate-500">PPM</span></div>
+            </div>
+            <div class="corp-card p-4 border-l-4 border-l-red-600">
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Temuan Kritis (>0.5 PPM)</p>
+                <div class="text-2xl font-bold text-red-600">6 <span class="text-sm font-normal text-slate-500">Lot</span></div>
+            </div>
+        </div>
+
+        <!-- FAKTOR 1: Sertifikat Supplier -->
+        <section>
+            <h2 class="section-header">
+                <i data-lucide="file-check" class="w-5 h-5 text-slate-500"></i> Faktor 1: Status Sertifikat Supplier
+            </h2>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="corp-card p-5 h-[350px] flex flex-col">
+                    <h3 class="text-center font-semibold mb-3 text-slate-700 text-sm">Distribusi Nilai PPM (Boxplot)</h3>
+                    <div class="relative flex-grow w-full"><canvas id="chartSertifikatBoxplot"></canvas></div>
+                </div>
+                <div class="corp-card p-5 h-[350px] flex flex-col">
+                    <h3 class="text-center font-semibold mb-3 text-slate-700 text-sm">Rata-rata Kontaminasi Berdasarkan Status</h3>
+                    <div class="relative flex-grow w-full"><canvas id="chartSertifikatBar"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FAKTOR 2: Prosedur Cleaning -->
+        <section>
+            <h2 class="section-header">
+                <i data-lucide="clipboard-check" class="w-5 h-5 text-slate-500"></i> Faktor 2: Kepatuhan Prosedur Cleaning (SOP)
+            </h2>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="corp-card p-5 h-[350px] flex flex-col">
+                    <h3 class="text-center font-semibold mb-3 text-slate-700 text-sm">Distribusi Nilai PPM (Boxplot)</h3>
+                    <div class="relative flex-grow w-full"><canvas id="chartCleaningBoxplot"></canvas></div>
+                </div>
+                <div class="corp-card p-5 h-[350px] flex flex-col">
+                    <h3 class="text-center font-semibold mb-3 text-slate-700 text-sm">Rata-rata Kontaminasi Berdasarkan Kepatuhan</h3>
+                    <div class="relative flex-grow w-full"><canvas id="chartCleaningBar"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FAKTOR 3: Skor Kompetensi -->
+        <section>
+            <h2 class="section-header">
+                <i data-lucide="user-check" class="w-5 h-5 text-slate-500"></i> Faktor 3: Skor Kompetensi Operator
+            </h2>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="corp-card p-5 h-[350px] flex flex-col">
+                    <h3 class="text-center font-semibold mb-3 text-slate-700 text-sm">Korelasi Skor Kompetensi terhadap PPM</h3>
+                    <div class="relative flex-grow w-full"><canvas id="chartSkorScatter"></canvas></div>
+                </div>
+                <div class="corp-card p-5 h-[350px] flex flex-col">
+                    <h3 class="text-center font-semibold mb-3 text-slate-700 text-sm">Rata-rata Skor per Prosedur</h3>
+                    <div class="relative flex-grow w-full"><canvas id="chartSkorBar"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FAKTOR 4: Jarak Area -->
+        <section>
+            <h2 class="section-header">
+                <i data-lucide="map" class="w-5 h-5 text-slate-500"></i> Faktor 4: Jarak Radius Area Non-Halal
+            </h2>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="corp-card p-5 h-[350px] flex flex-col">
+                    <h3 class="text-center font-semibold mb-3 text-slate-700 text-sm">Regresi Linear: Dampak Jarak terhadap PPM</h3>
+                    <div class="relative flex-grow w-full"><canvas id="chartJarakScatter"></canvas></div>
+                </div>
+                <div class="corp-card p-5 h-[350px] flex flex-col">
+                    <h3 class="text-center font-semibold mb-3 text-slate-700 text-sm">Komparasi Zona Radius Jarak</h3>
+                    <div class="relative flex-grow w-full"><canvas id="chartJarakBar"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- KOMBINASI -->
+        <section>
+            <h2 class="section-header">
+                <i data-lucide="git-branch" class="w-5 h-5 text-slate-500"></i> Analisis Crosstab: Sertifikat × Prosedur Cleaning
+            </h2>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="corp-card p-5 h-[350px] flex flex-col">
+                    <h3 class="text-center font-semibold mb-3 text-slate-700 text-sm">Perbandingan Multivariat Rata-rata PPM</h3>
+                    <div class="relative flex-grow w-full"><canvas id="chartKombinasiBar"></canvas></div>
+                </div>
+                
+                <div class="corp-card p-5 h-[350px] flex flex-col">
+                    <h3 class="text-center font-semibold mb-4 text-slate-700 text-sm">Matriks Rata-rata Kontaminasi (PPM)</h3>
+                    <div class="w-full flex-grow flex mt-2 border border-slate-300">
+                        <div class="flex flex-col justify-around w-1/4 font-semibold text-xs text-center text-slate-700 bg-slate-50 border-r border-slate-300">
+                            <div>SERTIFIKAT AKTIF</div>
+                            <div class="pt-6 border-t border-slate-300 w-full h-1/2 flex items-center justify-center">KADALUWARSA</div>
+                        </div>
+                        <div class="w-3/4 flex flex-col relative">
+                            <div class="absolute -top-6 w-full flex justify-around text-xs font-semibold text-slate-700">
+                                <div>KURANG SOP</div>
+                                <div>STANDAR SOP</div>
+                            </div>
+                            <div class="flex w-full h-1/2">
+                                <div id="hm-ak" class="heatmap-cell w-1/2 h-full text-slate-900"></div>
+                                <div id="hm-as" class="heatmap-cell w-1/2 h-full text-white"></div>
+                            </div>
+                            <div class="flex w-full h-1/2">
+                                <div id="hm-kk" class="heatmap-cell w-1/2 h-full text-white"></div>
+                                <div id="hm-ks" class="heatmap-cell w-1/2 h-full text-white"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RINGKASAN KORELASI -->
+        <section>
+            <h2 class="section-header">
+                <i data-lucide="target" class="w-5 h-5 text-slate-500"></i> Kesimpulan Evaluasi: Ekstraksi Fitur (Koefisien Pearson)
+            </h2>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                <div class="corp-card p-5 flex flex-col">
+                    <h3 class="text-center font-semibold mb-6 text-slate-700 text-sm">Matriks Korelasi (r) Antar Variabel</h3>
+                    <div id="corrMatrixContainer" class="grid grid-cols-6 gap-0 text-xs font-medium h-[250px] border border-slate-200">
+                        <!-- Matrix will be generated via JS -->
+                    </div>
+                </div>
+
+                <div class="corp-card p-5 flex flex-col">
+                    <h3 class="text-center font-semibold mb-4 text-slate-700 text-sm">Peringkat Kekuatan Dampak (Absolute r)</h3>
+                    <div class="relative flex-grow w-full min-h-[160px]"><canvas id="chartRankingKorelasi"></canvas></div>
+                    
+                    <!-- Audit Finding widget -->
+                    <div class="audit-finding mt-4 p-4 flex items-start gap-3 rounded-sm">
+                        <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600 mt-0.5"></i>
+                        <div>
+                            <h4 class="text-sm font-bold text-red-800 mb-1">TEMUAN AUDIT KRITIS:</h4>
+                            <p class="text-sm text-red-900 leading-relaxed font-medium">
+                                Variabel <span class="font-bold">Jarak Area Non-Halal</span> (r = -0.824) secara definitif teridentifikasi sebagai akar masalah utama penyebab tingginya level kontaminasi silang pada fasilitas produksi.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- JavaScript Data & Logic -->
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        // Corporate Color Palette (Standardized for Business Reports)
+        const C_PRIMARY = '#2563eb';   // Blue 600 (Neutral/Standard)
+        const C_SUCCESS = '#059669';   // Emerald 600 (Good/Compliant)
+        const C_WARNING = '#d97706';   // Amber 600 (Risk/Sub-standard)
+        const C_DANGER = '#dc2626';    // Red 600 (Critical/Fail)
+        const C_NEUTRAL = '#64748b';   // Slate 500 (Base text/lines)
+
+        // --- DATASET SESUAI SCRIPT PYTHON ---
+        const rawData = [
+            { id: 1, skor: 90, sertifikat: 'Aktif', cleaning: 'Standar_SOP', jarak: 50, kontaminasi: 0 },
+            { id: 2, skor: 85, sertifikat: 'Aktif', cleaning: 'Standar_SOP', jarak: 50, kontaminasi: 0.01 },
+            { id: 3, skor: 92, sertifikat: 'Aktif', cleaning: 'Standar_SOP', jarak: 45, kontaminasi: 0 },
+            { id: 4, skor: 88, sertifikat: 'Aktif', cleaning: 'Standar_SOP', jarak: 48, kontaminasi: 0 },
+            { id: 5, skor: 95, sertifikat: 'Aktif', cleaning: 'Standar_SOP', jarak: 50, kontaminasi: 0 },
+            { id: 6, skor: 60, sertifikat: 'Kadaluwarsa', cleaning: 'Kurang_SOP', jarak: 2, kontaminasi: 0.85 },
+            { id: 7, skor: 65, sertifikat: 'Kadaluwarsa', cleaning: 'Kurang_SOP', jarak: 1, kontaminasi: 0.9 },
+            { id: 8, skor: 62, sertifikat: 'Kadaluwarsa', cleaning: 'Kurang_SOP', jarak: 3, kontaminasi: 0.88 },
+            { id: 9, skor: 58, sertifikat: 'Kadaluwarsa', cleaning: 'Kurang_SOP', jarak: 2, kontaminasi: 0.95 },
+            { id: 10, skor: 61, sertifikat: 'Kadaluwarsa', cleaning: 'Kurang_SOP', jarak: 1, kontaminasi: 0.92 },
+            { id: 11, skor: 90, sertifikat: 'Kadaluwarsa', cleaning: 'Standar_SOP', jarak: 50, kontaminasi: 0.35 },
+            { id: 12, skor: 92, sertifikat: 'Kadaluwarsa', cleaning: 'Standar_SOP', jarak: 45, kontaminasi: 0.38 },
+            { id: 13, skor: 89, sertifikat: 'Kadaluwarsa', cleaning: 'Standar_SOP', jarak: 48, kontaminasi: 0.33 },
+            { id: 14, skor: 91, sertifikat: 'Kadaluwarsa', cleaning: 'Standar_SOP', jarak: 50, kontaminasi: 0.36 },
+            { id: 15, skor: 88, sertifikat: 'Kadaluwarsa', cleaning: 'Standar_SOP', jarak: 45, kontaminasi: 0.34 },
+            { id: 16, skor: 60, sertifikat: 'Aktif', cleaning: 'Kurang_SOP', jarak: 50, kontaminasi: 0.2 },
+            { id: 17, skor: 62, sertifikat: 'Aktif', cleaning: 'Kurang_SOP', jarak: 45, kontaminasi: 0.22 },
+            { id: 18, skor: 59, sertifikat: 'Aktif', cleaning: 'Kurang_SOP', jarak: 48, kontaminasi: 0.19 },
+            { id: 19, skor: 61, sertifikat: 'Aktif', cleaning: 'Kurang_SOP', jarak: 50, kontaminasi: 0.21 },
+            { id: 20, skor: 63, sertifikat: 'Aktif', cleaning: 'Kurang_SOP', jarak: 45, kontaminasi: 0.18 },
+            { id: 21, skor: 95, sertifikat: 'Aktif', cleaning: 'Standar_SOP', jarak: 3, kontaminasi: 0.45 },
+            { id: 22, skor: 92, sertifikat: 'Aktif', cleaning: 'Standar_SOP', jarak: 2, kontaminasi: 0.48 },
+            { id: 23, skor: 94, sertifikat: 'Aktif', cleaning: 'Standar_SOP', jarak: 4, kontaminasi: 0.42 },
+            { id: 24, skor: 91, sertifikat: 'Aktif', cleaning: 'Standar_SOP', jarak: 1, kontaminasi: 0.55 },
+            { id: 25, skor: 93, sertifikat: 'Aktif', cleaning: 'Standar_SOP', jarak: 2, kontaminasi: 0.5 }
+        ];
+
+        // Helper Functions
+        const getLinearRegression = (data, xKey, yKey) => {
+            const n = data.length;
+            if (n === 0) return { m: 0, b: 0, minX: 0, maxX: 0 };
+            let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+            let minX = data[0][xKey], maxX = data[0][xKey];
+            data.forEach(d => {
+                sumX += d[xKey]; sumY += d[yKey];
+                sumXY += d[xKey] * d[yKey]; sumXX += d[xKey] * d[xKey];
+                if (d[xKey] < minX) minX = d[xKey];
+                if (d[xKey] > maxX) maxX = d[xKey];
+            });
+            const m = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
+            const b = (sumY - m * sumX) / n;
+            return { m, b, minX, maxX };
+        };
+
+        const getPearson = (x, y) => {
+            const n = x.length;
+            if (n === 0) return 0;
+            const sumX = x.reduce((a,b) => a+b, 0);
+            const sumY = y.reduce((a,b) => a+b, 0);
+            const sumXY = x.reduce((a,b,i) => a+(b*y[i]), 0);
+            const sumX2 = x.reduce((a,b) => a+(b*b), 0);
+            const sumY2 = y.reduce((a,b) => a+(b*b), 0);
+            const num = (n*sumXY) - (sumX*sumY);
+            const den = Math.sqrt(((n*sumX2)-(sumX*sumX)) * ((n*sumY2)-(sumY*sumY)));
+            if (den === 0) return 0;
+            return num/den;
+        };
+
+        // Corporate Map Color Function (Sequential Red to Blue scale)
+        const getCorrColor = (val) => {
+            if (val === 1) return '#ffffff'; // Diagonal
+            if (val > 0) return `rgba(220, 38, 38, ${val})`; // Danger Red for positive correlation
+            return `rgba(37, 99, 235, ${Math.abs(val)})`; // Primary Blue for negative correlation
+        };
+
+        // Global Chart Configs for Corporate Dashboard
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#475569'; // slate-600
+        Chart.defaults.scale.grid.color = '#f1f5f9'; // very light gray
+        Chart.defaults.plugins.legend.position = 'bottom';
+        Chart.defaults.plugins.legend.labels.usePointStyle = true;
+        Chart.defaults.plugins.legend.labels.boxWidth = 8;
+        Chart.defaults.plugins.tooltip.backgroundColor = '#1e293b'; // slate-800
+        Chart.defaults.plugins.tooltip.titleColor = '#f8fafc';
+        Chart.defaults.plugins.tooltip.bodyColor = '#f8fafc';
+        Chart.defaults.plugins.tooltip.padding = 10;
+        Chart.defaults.plugins.tooltip.cornerRadius = 4; // sharp corners
+
+        window.onload = function() {
+            // === FAKTOR 1: Sertifikat ===
+            const aktifData = rawData.filter(d => d.sertifikat === 'Aktif');
+            const kadalData = rawData.filter(d => d.sertifikat === 'Kadaluwarsa');
+            const avgAktif = aktifData.reduce((a,b) => a+b.kontaminasi,0) / aktifData.length;
+            const avgKadal = kadalData.reduce((a,b) => a+b.kontaminasi,0) / kadalData.length;
+            
+            const aktifPPM = aktifData.map(d => d.kontaminasi);
+            const kadalPPM = kadalData.map(d => d.kontaminasi);
+
+            new Chart(document.getElementById('chartSertifikatBoxplot'), {
+                type: 'boxplot',
+                data: {
+                    labels: ['Aktif', 'Kadaluwarsa'],
+                    datasets: [{
+                        label: 'Sebaran Data PPM',
+                        data: [aktifPPM, kadalPPM],
+                        backgroundColor: [C_SUCCESS, C_DANGER],
+                        borderColor: '#1e293b', // slate-800 borders for clean look
+                        borderWidth: 1.5,
+                        outlierBackgroundColor: '#1e293b',
+                        itemRadius: 3
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { font: { weight: '600' } } },
+                        y: { title: { display: true, text: 'Level Kontaminasi (PPM)' }, beginAtZero: true }
+                    }
+                }
+            });
+
+            new Chart(document.getElementById('chartSertifikatBar'), {
+                type: 'bar',
+                data: {
+                    labels: ['Aktif', 'Kadaluwarsa'],
+                    datasets: [{ label: 'Mean PPM', data: [avgAktif, avgKadal], backgroundColor: [C_SUCCESS, C_DANGER], borderRadius: 2 }]
+                },
+                options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: {ticks: {font: {weight: '600'}}} } }
+            });
+
+            // === FAKTOR 2: Cleaning ===
+            const standarData = rawData.filter(d => d.cleaning === 'Standar_SOP');
+            const kurangData = rawData.filter(d => d.cleaning === 'Kurang_SOP');
+            const avgStandar = standarData.reduce((a,b) => a+b.kontaminasi,0) / standarData.length;
+            const avgKurang = kurangData.reduce((a,b) => a+b.kontaminasi,0) / kurangData.length;
+
+            const standarPPM = standarData.map(d => d.kontaminasi);
+            const kurangPPM = kurangData.map(d => d.kontaminasi);
+
+            new Chart(document.getElementById('chartCleaningBoxplot'), {
+                type: 'boxplot',
+                data: {
+                    labels: ['Standar SOP', 'Kurang SOP'],
+                    datasets: [{
+                        label: 'Sebaran Data PPM',
+                        data: [standarPPM, kurangPPM],
+                        backgroundColor: [C_PRIMARY, C_WARNING],
+                        borderColor: '#1e293b',
+                        borderWidth: 1.5,
+                        outlierBackgroundColor: '#1e293b',
+                        itemRadius: 3
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { font: { weight: '600' } } },
+                        y: { title: { display: true, text: 'Level Kontaminasi (PPM)' }, beginAtZero: true }
+                    }
+                }
+            });
+
+            new Chart(document.getElementById('chartCleaningBar'), {
+                type: 'bar',
+                data: {
+                    labels: ['Standar SOP', 'Kurang SOP'],
+                    datasets: [{ label: 'Mean PPM', data: [avgStandar, avgKurang], backgroundColor: [C_PRIMARY, C_WARNING], borderRadius: 2 }]
+                },
+                options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: {ticks: {font: {weight: '600'}}} } }
+            });
+
+            // === FAKTOR 3: Skor Kompetensi ===
+            const regSkor = getLinearRegression(rawData, 'skor', 'kontaminasi');
+            const avgSkorStandar = standarData.reduce((a,b) => a+b.skor,0) / standarData.length;
+            const avgSkorKurang = kurangData.reduce((a,b) => a+b.skor,0) / kurangData.length;
+
+            new Chart(document.getElementById('chartSkorScatter'), {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        { label: 'Data Observasi', data: rawData.map(d => ({x: d.skor, y: d.kontaminasi})), backgroundColor: '#64748b', pointRadius: 4, borderColor: '#fff', borderWidth: 1 },
+                        { 
+                            label: 'Garis Regresi', 
+                            type: 'line', 
+                            data: [{x: regSkor.minX, y: regSkor.m*regSkor.minX+regSkor.b}, {x: regSkor.maxX, y: regSkor.m*regSkor.maxX+regSkor.b}],
+                            borderColor: '#0f172a', borderDash: [5, 5], fill: false, pointRadius: 0, borderWidth: 2
+                        }
+                    ]
+                },
+                options: { maintainAspectRatio: false, scales: { x: { title: { display: true, text: 'Skor Ujian Praktik' } }, y: { title: { display: true, text: 'PPM' } } } }
+            });
+
+            new Chart(document.getElementById('chartSkorBar'), {
+                type: 'bar',
+                data: {
+                    labels: ['Standar SOP', 'Kurang SOP'],
+                    datasets: [{ label: 'Mean Skor', data: [avgSkorStandar, avgSkorKurang], backgroundColor: [C_PRIMARY, C_WARNING], borderRadius: 2 }]
+                },
+                options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 50, max: 100 }, x: {ticks: {font: {weight: '600'}}} } }
+            });
+
+            // === FAKTOR 4: Jarak Area ===
+            const regJarak = getLinearRegression(rawData, 'jarak', 'kontaminasi');
+            const dekatData = rawData.filter(d => d.jarak <= 5);
+            const jauhData = rawData.filter(d => d.jarak > 20);
+            const avgDekat = dekatData.reduce((a,b) => a+b.kontaminasi,0) / dekatData.length;
+            const avgJauh = jauhData.reduce((a,b) => a+b.kontaminasi,0) / jauhData.length;
+
+            new Chart(document.getElementById('chartJarakScatter'), {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        { label: 'Titik Lokasi', data: rawData.map(d => ({x: d.jarak, y: d.kontaminasi})), backgroundColor: '#64748b', pointRadius: 4, borderColor: '#fff', borderWidth: 1 },
+                        { 
+                            label: 'Garis Regresi (Kritis)', 
+                            type: 'line', 
+                            data: [{x: regJarak.minX, y: regJarak.m*regJarak.minX+regJarak.b}, {x: regJarak.maxX, y: regJarak.m*regJarak.maxX+regJarak.b}],
+                            borderColor: C_DANGER, borderDash: [5, 5], fill: false, pointRadius: 0, borderWidth: 2
+                        }
+                    ]
+                },
+                options: { maintainAspectRatio: false, scales: { x: { title: { display: true, text: 'Jarak (Meter)' } }, y: { title: { display: true, text: 'PPM' } } } }
+            });
+
+            new Chart(document.getElementById('chartJarakBar'), {
+                type: 'bar',
+                data: {
+                    labels: ['Radius Kritis (≤5m)', 'Radius Aman (>20m)'],
+                    datasets: [{ label: 'Mean PPM', data: [avgDekat, avgJauh], backgroundColor: [C_DANGER, C_SUCCESS], borderRadius: 2 }]
+                },
+                options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: {ticks: {font: {weight: '600'}}} } }
+            });
+
+            // === KOMBINASI ===
+            const c_aktif_kurang = rawData.filter(d => d.sertifikat==='Aktif' && d.cleaning==='Kurang_SOP');
+            const c_aktif_standar = rawData.filter(d => d.sertifikat==='Aktif' && d.cleaning==='Standar_SOP');
+            const c_kadal_standar = rawData.filter(d => d.sertifikat==='Kadaluwarsa' && d.cleaning==='Standar_SOP');
+            const c_kadal_kurang = rawData.filter(d => d.sertifikat==='Kadaluwarsa' && d.cleaning==='Kurang_SOP');
+            
+            const val_AK = c_aktif_kurang.reduce((a,b)=>a+b.kontaminasi,0)/c_aktif_kurang.length;
+            const val_AS = c_aktif_standar.reduce((a,b)=>a+b.kontaminasi,0)/c_aktif_standar.length;
+            const val_KS = c_kadal_standar.reduce((a,b)=>a+b.kontaminasi,0)/c_kadal_standar.length;
+            const val_KK = c_kadal_kurang.reduce((a,b)=>a+b.kontaminasi,0)/c_kadal_kurang.length;
+
+            const kombData = [
+                { label: 'Aktif + Kurang SOP', val: val_AK, color: C_WARNING },
+                { label: 'Aktif + Standar SOP', val: val_AS, color: C_SUCCESS },
+                { label: 'Kadaluwarsa + Standar SOP', val: val_KS, color: '#f59e0b' }, // darker amber
+                { label: 'Kadaluwarsa + Kurang SOP', val: val_KK, color: C_DANGER }
+            ].sort((a,b) => a.val - b.val);
+
+            new Chart(document.getElementById('chartKombinasiBar'), {
+                type: 'bar',
+                data: {
+                    labels: kombData.map(d => d.label),
+                    datasets: [{ label: 'Mean PPM', data: kombData.map(d => d.val), backgroundColor: kombData.map(d => d.color), borderRadius: 2 }]
+                },
+                options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: {ticks: {font: {weight: '500', size: 10}}} } }
+            });
+
+            // Heatmap Text Set & Backgrounds
+            const hmAk = document.getElementById('hm-ak');
+            const hmAs = document.getElementById('hm-as');
+            const hmKk = document.getElementById('hm-kk');
+            const hmKs = document.getElementById('hm-ks');
+
+            hmAk.innerText = val_AK.toFixed(3);
+            hmAs.innerText = val_AS.toFixed(3);
+            hmKk.innerText = val_KK.toFixed(3);
+            hmKs.innerText = val_KS.toFixed(3);
+
+            hmAk.style.backgroundColor = '#fde68a'; // Amber-200
+            hmAs.style.backgroundColor = '#6ee7b7'; // Emerald-300
+            hmAs.style.color = '#064e3b'; // Emerald-900 text
+            hmKk.style.backgroundColor = '#ef4444'; // Red-500
+            hmKs.style.backgroundColor = '#f59e0b'; // Amber-500
+            hmKs.style.color = '#fff';
+
+
+            // === KORELASI ===
+            const vSertif = rawData.map(d => d.sertifikat === 'Kadaluwarsa' ? 1 : 0);
+            const vClean = rawData.map(d => d.cleaning === 'Kurang_SOP' ? 1 : 0);
+            const vSkor = rawData.map(d => d.skor);
+            const vJarak = rawData.map(d => d.jarak);
+            const vKontam = rawData.map(d => d.kontaminasi);
+
+            const variables = [
+                { name: 'Sertifikat (Kdl=1)', arr: vSertif },
+                { name: 'Cleaning (Krg=1)', arr: vClean },
+                { name: 'Skor Komp.', arr: vSkor },
+                { name: 'Jarak Area', arr: vJarak },
+                { name: 'Kontaminasi', arr: vKontam }
+            ];
+
+            const corrMatrix = variables.map(rowVar => 
+                variables.map(colVar => getPearson(rowVar.arr, colVar.arr))
+            );
+
+            // Render Correlation Matrix
+            const matrixContainer = document.getElementById('corrMatrixContainer');
+            let htmlMatrix = '<div class="col-span-1 border-r border-b border-slate-200 bg-slate-50"></div>';
+            
+            variables.forEach(v => {
+                htmlMatrix += `<div class="flex items-center justify-center text-center p-1 break-words leading-tight text-slate-600 font-semibold text-[10px] uppercase border-b border-r border-slate-200 bg-slate-50">${v.name.split(' ')[0]}</div>`;
+            });
+
+            corrMatrix.forEach((row, i) => {
+                htmlMatrix += `<div class="col-span-1 flex items-center justify-end pr-2 text-right leading-tight text-slate-600 font-semibold text-[10px] uppercase border-b border-r border-slate-200 bg-slate-50">${variables[i].name}</div>`;
+                row.forEach((val, j) => {
+                    if (j > i) {
+                        htmlMatrix += `<div class="empty-matrix-cell border-b border-r border-slate-200"></div>`;
+                    } else {
+                        const bgColor = getCorrColor(val);
+                        // Text color logic for standard heatmap
+                        const textColor = (Math.abs(val) > 0.4 && val !== 1) ? '#fff' : '#1e293b';
+                        const displayVal = val === 1 ? '1.00' : val.toFixed(2);
+                        const isMainDiagonal = val === 1;
+                        htmlMatrix += `<div class="matrix-cell border-b border-r border-slate-200 ${isMainDiagonal ? 'text-slate-400 bg-white' : ''}" style="background-color: ${!isMainDiagonal ? bgColor : ''}; color: ${!isMainDiagonal ? textColor : ''}">${displayVal}</div>`;
+                    }
+                });
+            });
+            matrixContainer.innerHTML = htmlMatrix;
+
+            // Ranking Chart
+            const rankKorelasi = [
+                { name: 'Jarak Radius Area', val: Math.abs(getPearson(vJarak, vKontam)), fill: C_DANGER },
+                { name: 'Status Sertifikat', val: Math.abs(getPearson(vSertif, vKontam)), fill: C_WARNING },
+                { name: 'Prosedur SOP', val: Math.abs(getPearson(vClean, vKontam)), fill: '#f59e0b' },
+                { name: 'Skor Kompetensi', val: Math.abs(getPearson(vSkor, vKontam)), fill: C_SUCCESS }
+            ].sort((a,b) => a.val - b.val);
+
+            new Chart(document.getElementById('chartRankingKorelasi'), {
+                type: 'bar',
+                data: {
+                    labels: rankKorelasi.map(d => d.name),
+                    datasets: [{ label: 'Kekuatan Korelasi |r|', data: rankKorelasi.map(d => d.val), backgroundColor: rankKorelasi.map(d => d.fill), borderRadius: 2 }]
+                },
+                options: { 
+                    indexAxis: 'y', 
+                    maintainAspectRatio: false, 
+                    plugins: { legend: { display: false } }, 
+                    scales: { 
+                        x: { min: 0, max: 1 },
+                        y: { ticks: { font: {weight: '600', size: 11} } }
+                    } 
+                }
+            });
+        };
+    </script>
+</body>
+</html>
